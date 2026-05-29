@@ -1,0 +1,76 @@
+---
+title: "practice"
+output: html_document
+date: "2026-05-26"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+library(tidyverse)
+#Load Excel files into Rstudio
+setwd("C:/Users/fsule/Downloads")
+ae_performance <- read.csv("performancesheet.csv")
+
+#Change percentages to numbers
+ae_performance$Percentage.in.4.hours.or.less..all.<-as.numeric(gsub("%", "", ae_performance$Percentage.in.4.hours.or.less..all.))
+ae_performance$Percentage.in.4.hours.or.less..type.1.<-as.numeric(gsub("%", "", ae_performance$Percentage.in.4.hours.or.less..type.1.))
+
+#Remove commas
+ae_performance$Total.Attendances...4.hours <- as.numeric(gsub(",","",ae_performance$Total.Attendances...4.hours))
+ae_performance$Total.Attendances...4.hours.1 <- as.numeric(gsub(",","",ae_performance$Total.Attendances...4.hours.1))
+
+#Removing an empty column
+ae_performance$X <- NULL
+
+#Change the date structure
+ae_performance$Period <- as.Date(paste0("01-", ae_performance$Period), format = "%d-%b-%y")
+
+#Line graph
+ggplot(ae_performance, aes(x = Period, y = Percentage.in.4.hours.or.less..all.)) +
+  geom_line() +
+  geom_hline(yintercept = 95.0, linetype = "dashed", colour = "red") +
+  labs(
+    title = "NHS A&E has fallen every year since 2015",
+    subtitle = "Red dashed line represents the 95% operational standard",
+    x = NULL,
+    y = "% of attendances seen within 4 hours")
+#save plot
+ggsave("trend_line.png")
+    
+#Create a month column
+ae_performance$Month <- month(ae_performance$Period)
+
+#remove missing dates
+ae_performance <- ae_performance[!is.na(ae_performance$Month), ]
+
+#boxplot
+ggplot(ae_performance, aes(x = factor (Month), y = Percentage.in.4.hours.or.less..all.)) +
+  geom_boxplot() +
+  geom_hline(yintercept = 95.0, linetype = "dashed", colour = "red") +
+  labs(
+    title = "NHS A&E has fallen during every winter period",
+    subtitle = "Red dashed line represents the 95% operational standard",
+    x = NULL,
+    y = "% of attendances seen within 4 hours")
+#save plot
+ggsave("seasonal_trends.png")
+
+#create an Era column
+ae_performance$Era <- ifelse(ae_performance$Period < as.Date("2020-03-01"), "Pre-COVID", "Post-COVID")
+
+#boxplot
+ggplot(ae_performance, aes(x = Era, y = Percentage.in.4.hours.or.less..all.)) +
+  geom_boxplot() +
+  geom_hline(yintercept = 95.0, linetype = "dashed", colour = "red") +
+  labs(
+    title = "NHS A&E has declined since COVID",
+    subtitle = "Red dashed line represents the 95% operational standard",
+    x = NULL,
+    y = "% of attendances seen within 4 hours")
+#save plot
+ggsave("covid_comparison.png")
+
+#save new excel sheet
+write.csv(ae_performance, "ae_performance_cleaned.csv", row.names = FALSE)
